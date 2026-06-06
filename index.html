@@ -26,14 +26,22 @@
 const LIFF_ID = "2010315487-WoYy1R5q";
 const API = "https://hmumdqmsiafaiktczorw.supabase.co/functions/v1/link";
 const $ = (h)=>{document.getElementById("state").innerHTML=h;};
-function getToken(){ return new URLSearchParams(location.search).get("token"); }
+function getToken(){
+  const u = new URLSearchParams(location.search);
+  let t = u.get("token");
+  if(t) return t;
+  // LIFFログイン後は token が liff.state に包まれて戻ることがある
+  const st = u.get("liff.state");
+  if(st){ return new URLSearchParams(st.replace(/^\?/, "")).get("token"); }
+  return null;
+}
 
 async function main(){
-  const token = getToken();
-  if(!token){ $('<p class="ng">無効なURLです。</p><p>店舗から案内されたQRコードを読み取ってください。</p>'); return; }
   try{
     await liff.init({ liffId: LIFF_ID });
     if(!liff.isLoggedIn()){ liff.login(); return; }   // ログイン後この画面に戻る
+    const token = getToken();                          // init後に取得（liff.state展開後）
+    if(!token){ $('<p class="ng">無効なURLです。</p><p>店舗から案内されたQRコードを読み取ってください。</p>'); return; }
     const profile = await liff.getProfile();
     const res = await fetch(API, {
       method:"POST",
